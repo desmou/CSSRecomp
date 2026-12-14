@@ -25,7 +25,11 @@ translator="$source_dir/ps2-native-recomp"
 
 # Player data: Data beside the launcher for a portable copy, otherwise the XDG data folder. CONTRA_DATA wins over both, and
 # RecompLauncher's own data folder (RECOMPLAUNCHER_DATA, its {data}) over everything.
-if [ -n "${RECOMPLAUNCHER_DATA:-}" ]; then data="$RECOMPLAUNCHER_DATA"
+if [ -n "${RECOMPLAUNCHER_DATA:-}" ]; then
+  data="$RECOMPLAUNCHER_DATA"
+  # Under RecompLauncher everything the game makes stays in its {data}, the downloaded graphics library too ({data}/cache,
+  # which its save backups leave out), as the Windows launcher keeps its tools there.
+  export CONTRA_TOOL_CACHE="$data/cache/tools"
 elif [ -n "${CONTRA_DATA:-}" ]; then data="$CONTRA_DATA"
 elif [ -d "$dir/Data" ]; then data="$dir/Data"
 else data="${XDG_DATA_HOME:-$HOME/.local/share}/$id"
