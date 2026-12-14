@@ -1,5 +1,7 @@
 # Contra: Shattered Soldier Recomp
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 Build the USA PlayStation 2 release, SLUS-20306, on Windows 10 or 11 x64 with a Direct3D 12 GPU. Setup compiles the game on your PC from your disc. Once installed, Play works offline.
 
 ## Play
@@ -8,7 +10,7 @@ Build the USA PlayStation 2 release, SLUS-20306, on Windows 10 or 11 x64 with a 
 2. Choose **Standard** for a Start menu shortcut and account saves, or **Portable** to keep everything in one folder. Select a writable installation folder. Setup obtains SHA-256-verified build tools, reads the disc, and runs a muted Fortress test. It compiles the vector programs observed during that test and recovers the known later uploads from your disc. **Build & updates → Open Log** shows the current step. You can retry setup after an interruption.
 3. Press **Play**. For two-player co-op, connect two controllers and choose **2 Players** at the title. The first controller and the keyboard drive port one. The second controller drives port two.
 
-For **RecompLauncher**, extract the ZIP and keep the EXE alongside **recomplauncher.json**. Use **Add a build** with that folder, select your disc in Easy Setup, then press **Play**.
+For **RecompLauncher**, extract the ZIP and keep the EXE alongside **recomplauncher.json**. Use **Add a build** with that folder, select your disc in Easy Setup, then press **Play**. The release is for Windows only: its setup step runs Windows PowerShell, and it has not been tried on Linux or the Steam Deck through Proton.
 
 **F1** or **Select + Start** opens the paused quick menu. **F2** cycles picture filters, **F5/F8** saves/loads a quick state, **F9** captures a private diagnostics report and **F11** or **Alt+Enter** toggles fullscreen. Use the game's memory card menu to save normally. The launcher and quick menu share the settings in **keys.ini**. Graphics offers resolution, widescreen, HDR, interpolation, VSync and frame-time display. Interpolation adds display frames while the game runs at its original rate.
 
