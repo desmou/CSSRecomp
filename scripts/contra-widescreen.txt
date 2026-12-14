@@ -1,0 +1,6 @@
+# USA v1.01. The camera constructs its horizontal projection in f24.
+# ElHecht identified this routine for the PCSX2 widescreen collection (see THIRD_PARTY.md).
+# Only the 16:9 path executes these three instructions in the retail routine's delay-free slots.
+005dbffc 3c013f40 widescreen
+005dc000 44810000 widescreen
+005dc008 4600c602 widescreen

@@ -1,0 +1,4 @@
+# Address, original 4:3 word, 16:9 word. The mission spawner loads these two floats
+# at 005c8c84 and 005c8c90 and adds them to the player's horizontal position.
+00677bf4 44a28000 44d8aaab
+00677bf8 c4a28000 c4d8aaab

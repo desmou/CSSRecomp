@@ -1,0 +1,10 @@
+# Captured at Fortress frame 2700. The 256-wide numeric atlas has 1P/2P status
+# and a central meter at x191..447. The 128-wide atlas holds the weapon glyphs.
+# page, width in GS units, top/bottom screen rows, left limit, right limit
+hud_edges 2c00 4 12 91 180 460
+hud_edges 2d00 2 36 91 180 460
+# Shots, muzzle flashes, sparks and smoke are projected by the EE and drawn depth tested into the scene:
+# they follow the widened 3D in 16:9. The status bars and menus draw with ZTST ALWAYS.
+depth_tested_is_3d
+# The mission select's background: 128 x 64 tiles on pages 3420 to 3860 that repeat every 640 pixels and scroll; in 16:9 copies fill the sides.
+wrap_tiles 3420 3860 640 128 64

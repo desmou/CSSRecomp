@@ -1,0 +1,5 @@
+# Hashes of the visible palette indices surveyed on the USA Controller screen.
+icon 24b5b9a8e5c9eff5 circle
+icon 8e21a535b1cd4edd cross
+icon b3900bc50c1b0b01 square
+icon f7025974f15ef335 triangle
