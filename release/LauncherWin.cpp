@@ -459,6 +459,28 @@ DWORD finish() {
     return code;
 }
 
+// RecompLauncher installs each release over the last, and every release builds the game into a folder of its own. Once
+// this release's game is built (it carries over the disc image and the recorded vector programs), the earlier builds
+// and launcher files go, so {data} does not grow by a whole build with every update.
+void drop_earlier_builds() {
+    auto ours = [](const fs::path& path) {
+        auto name = path.filename().wstring();
+        return name.size() == 16 && name.find_first_not_of(L"0123456789abcdef") == std::wstring::npos;
+    };
+    for (const auto& keep : {root, source.parent_path()}) {
+        std::error_code ec;
+        for (const auto& entry : fs::directory_iterator(keep.parent_path(), fs::directory_options::skip_permission_denied, ec)) {
+            if (!entry.is_directory(ec) || !ours(entry.path()) || entry.path() == keep) continue;
+            std::error_code removed;
+            fs::remove_all(entry.path(), removed);
+            std::printf(removed ? "Could not remove the earlier build in %s\n" : "Removed the earlier build in %s\n",
+                        reinterpret_cast<const char*>(entry.path().u8string().c_str()));
+        }
+    }
+    previous.clear();
+    std::fflush(stdout);
+}
+
 // RecompLauncher captures the prepare process's standard output and tracks Play until exit.
 int managed_prepare(const std::vector<std::wstring>& args) {
     fs::path image;
@@ -487,7 +509,9 @@ int managed_prepare(const std::vector<std::wstring>& args) {
         std::fflush(stdout);
     } while (state == WAIT_TIMEOUT);
     if (state != WAIT_OBJECT_0) throw std::runtime_error("Could not wait for disc setup.");
-    return int(finish());
+    DWORD code = finish();
+    if (code == 0 && ready(region)) drop_earlier_builds();
+    return int(code);
 }
 
 int managed_play(const std::vector<std::wstring>& args) {
