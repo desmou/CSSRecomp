@@ -16,17 +16,15 @@
                 {"name": "USA normalized ISO", "size": 654794752, "crc32": "726e73f4"}]
     }
   ],
-  "start": {"program": ["Contra-Shattered-Soldier-Recomp-Windows-x64.exe"], "args": ["--play"]},
+  "start": {"program": ["Contra-Shattered-Soldier-Recomp-Windows-x64.exe", "contra-shattered-soldier-recomp"], "args": ["--play"]},
   "prepare": {
-    "program": ["Contra-Shattered-Soldier-Recomp-Windows-x64.exe"],
+    "program": ["Contra-Shattered-Soldier-Recomp-Windows-x64.exe", "contra-shattered-soldier-recomp"],
     "args": ["--prepare-content", "--game={input:game}"],
     "label": "Download build tools and build the game from your disc",
     "keeps_copy": true,
     "done": [
-      "{data}/Installations/358c80a1e4ad0be5/SLUS-20306/ready",
-      "{data}/Installations/358c80a1e4ad0be5/SLUS-20306/build/native-contra/ps2run.exe",
-      "{data}/Installations/358c80a1e4ad0be5/SLUS-20306/build/native-contra/SDL2.dll",
-      "{data}/Installations/358c80a1e4ad0be5/SLUS-20306/games/contra/disc.iso"
+      "{data}/Installations/944004e56927daf2/SLUS-20306/ready",
+      "{data}/Installations/944004e56927daf2/SLUS-20306/games/contra/disc.iso"
     ]
   },
   "saves": ["{data}/Memory Cards/contra.ps2", "{data}/keys.ini"],

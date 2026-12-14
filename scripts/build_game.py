@@ -1,4 +1,8 @@
-"""Build and exercise the Contra Windows runner inside one player's installation."""
+"""Build and exercise the Contra runner inside one player's installation.
+
+On Windows, prepare_windows.ps1 runs it with the portable LLVM-MinGW tools on the PATH and the libraries come from
+windows_libraries.py; on Linux, prepare_linux.sh runs it with the system's clang, CMake, Ninja and SDL2, and the graphics
+library comes from the translator's own fetch_wgpu.sh. Both build the same game with the same compile flags."""
 import argparse
 import hashlib
 import os
@@ -12,7 +16,9 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # the launcher uses Python's isolated mode
 from contra_entries import entries
-from windows_libraries import install
+
+WINDOWS = os.name == "nt"
+EXE = ".exe" if WINDOWS else ""
 
 
 def progress(fraction, message):
@@ -83,6 +89,32 @@ def exercise(runner, game, directory, frames, *, capture=False):
     return found
 
 
+def compiler(tree):
+    """The C++ compiler and the standard library flag it needs: the portable LLVM-MinGW clang++ on Windows; on Linux the
+    clang the translator's cxx.sh picks (the newest with <format>, with libc++ when the system's libstdc++ is too old)."""
+    if WINDOWS:
+        cxx = shutil.which("clang++")
+        if not cxx:
+            raise ValueError("The installed LLVM-MinGW compiler is missing")
+        return str(Path(cxx).resolve()), ""
+    # cxx_tools=1: only the compiler and library are wanted, not the probe's AVX2 flags, so Linux builds what Windows does.
+    probe = subprocess.run(["bash", "-c", 'cxx_tools=1; . scripts/cxx.sh > /dev/null && printf "%s\\n%s\\n" "$cxx_bin" "$cxx_stdlib"'],
+                           cwd=tree, capture_output=True, text=True)
+    lines = probe.stdout.splitlines()
+    if probe.returncode or not lines or not lines[0]:
+        raise ValueError(probe.stderr.strip() or "No clang C++ compiler with <format> was found. Install clang 17 or newer.")
+    return lines[0], lines[1] if len(lines) > 1 else ""
+
+
+def libraries(tree):
+    """The graphics library (and on Windows the window library and shader compiler), each checked against its SHA-256."""
+    if WINDOWS:
+        from windows_libraries import install
+        install(tree)
+    elif not (tree / "third_party/wgpu-native/lib/libwgpu_native.a").is_file():
+        run("bash", tree / "scripts/fetch_wgpu.sh")
+
+
 def build(tree, explore=True):
     game = tree / "games/contra"
     tools = tree / "build/tools"
@@ -97,16 +129,13 @@ def build(tree, explore=True):
     parallel = int(os.environ.get("PS2_JOBS", min(16, os.cpu_count() or 1)))
     if parallel < 1:
         raise ValueError("PS2_JOBS must be positive")
-    cxx = shutil.which("clang++")
-    if not cxx:
-        raise ValueError("The installed LLVM-MinGW compiler is missing")
-    cxx = str(Path(cxx).resolve())
+    cxx, stdlib = compiler(tree)
     os.environ["PS2_VU_CXX"] = cxx
     configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_COMPILER=" + Path(cxx).as_posix()]
     progress(.15, "Preparing the graphics and audio libraries")
-    install(tree)
+    libraries(tree)
     progress(.22, "Compiling the EE and VU translators")
-    run("cmake", "-S", tree, "-B", tools, *configure)
+    run("cmake", "-S", tree, "-B", tools, *configure, *(["-DCMAKE_CXX_FLAGS=" + stdlib] if stdlib else []))
     run("cmake", "--build", tools, "--parallel", parallel, "--target", "eerecomp", "vurecomp")
     run(sys.executable, "-I", tree / "scripts/disc.py", "extract", game / "disc.iso", game / "disc",
         "SLUS_203.06", "SYSTEM.CNF")
@@ -114,10 +143,10 @@ def build(tree, explore=True):
     entry_file = game / "entries.txt"
     known = set(entry_file.read_text().split()) if entry_file.exists() else set()
     known.update(f"{a:x}" for a in entries(elf.read_bytes()))
-    runner = native / "ps2run.exe"
+    runner = native / ("ps2run" + EXE)
 
     def compile_runner():
-        run("cmake", "-S", tree, "-B", native, *configure, "-DCMAKE_CXX_FLAGS=-ffp-contract=off",
+        run("cmake", "-S", tree, "-B", native, *configure, "-DCMAKE_CXX_FLAGS=" + f"{stdlib} -ffp-contract=off".strip(),
             "-DPS2_GENERATED=" + generated.as_posix())
         run("cmake", "--build", native, "--parallel", parallel, "--target", "ps2run")
 
@@ -128,7 +157,7 @@ def build(tree, explore=True):
         for option, folder in (("--programs", game / "programs"), ("--overlays", game / "overlays")):
             if folder.is_dir():
                 args += [option, folder]
-        run(tools / "eerecomp.exe", elf, *args)
+        run(tools / ("eerecomp" + EXE), elf, *args)
         if not explore:
             break
         compile_runner()
@@ -147,8 +176,8 @@ def build(tree, explore=True):
     if not any((game / "vu1").glob("*.bin")) and not any((game / "vu0").glob("*.bin")):
         raise RuntimeError("No vector programs have been recorded. Rebuild with the mission probe enabled.")
     progress(.83, "Translating the recorded vector programs")
-    run(tools / "vurecomp.exe", game / "vu1", generated, "--vu0-dir", game / "vu0")
-    progress(.92, "Linking the native Windows game")
+    run(tools / ("vurecomp" + EXE), game / "vu1", generated, "--vu0-dir", game / "vu0")
+    progress(.92, "Linking the native game")
     compile_runner()
     progress(.98, "Checking disc boot and graphics in the finished executable")
     check = game / "build-check"
