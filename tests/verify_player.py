@@ -37,9 +37,9 @@ def verify(region, parent, fortress_recording=None):
             cmd.extend(('--save-state', f'{save}:{dest / "checkpoint.state"}'))
         if load:
             cmd.extend(('--load-state', load))
-        for switch, inputs in (('--press', presses), ('--press2', port2)):
+        for prefix, inputs in (('', presses), ('p2:', port2)):  # p2: the runtime's second controller
             for event in inputs:
-                cmd.extend((switch, event))
+                cmd.extend(('--press', prefix + event))
         log = dest / 'run.log'
         with log.open('wb') as stream:
             result = subprocess.run(list(map(str, cmd)), cwd=dest, env=env, stdout=stream, stderr=subprocess.STDOUT)

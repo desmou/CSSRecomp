@@ -37,7 +37,8 @@ LAUNCHER = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBun
             "WindowsUpdates.cpp", "WindowsUpdates.h")
 SCRIPTS = ("scripts/prepare_windows.ps1", "scripts/build_game.py", "scripts/build_game.sh", "scripts/contra_entries.py",
            "scripts/windows_libraries.py", "scripts/contra-widescreen.txt", "scripts/contra-widescreen-data.txt",
-           "scripts/contra-hud.txt", "scripts/contra-buttons.txt", "scripts/contra-vu-layouts.txt", "scripts/keys.ini")
+           "scripts/contra-hud.txt", "scripts/contra-buttons.txt", "scripts/contra-vu-layouts.txt", "scripts/contra-disc.txt",
+           "scripts/keys.ini")
 # The Linux setup worker and its disc check, which only the Linux archive carries: the Windows build's folder name
 # (runtime_revision) does not change with them.
 LINUX_SCRIPTS = ("scripts/prepare_linux.sh", "scripts/check_disc.py")
@@ -105,6 +106,8 @@ def public(name):
         return False
     if name.startswith(VENDORED + "/"):
         return allowed(name[len(VENDORED) + 1:])
+    if name == VENDORED + ".txt":  # which tagged version of the fork src/ps2-native-recomp is (scripts/update_runtime.py)
+        return True
     if PRIVATE_PARTS.intersection(path.parts) or path.suffix.lower() in PRIVATE_SUFFIXES or path.parts[0] == "src":
         return False
     return (path.suffix in {".md", ".py", ".cpp", ".h", ".txt"} or path.name in {"LICENSE", ".gitignore", ".gitattributes"}

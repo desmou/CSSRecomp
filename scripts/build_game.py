@@ -122,7 +122,7 @@ def build(tree, explore=True):
     native = tree / "build/native-contra"
     for folder in (game / "vu0", game / "vu1", game / "disc", generated):
         folder.mkdir(parents=True, exist_ok=True)
-    for name in ("widescreen-data", "hud", "buttons"):
+    for name in ("widescreen-data", "hud", "buttons", "disc"):
         source = HERE / f"contra-{name}.txt"
         if source.is_file():
             shutil.copyfile(source, game / f"{name}.txt")

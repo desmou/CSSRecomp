@@ -94,7 +94,7 @@ def verify(region, fixture, through, parent, resume=None):
         for port, spec in row['inputs']:
             if port not in (1, 2):
                 raise ValueError('Unknown controller port in the fixture.')
-            command += ['--press' if port == 1 else '--press2', spec]
+            command += ['--press', spec if port == 1 else 'p2:' + spec]  # p2: the runtime's second controller
         log = folder / 'run.log'
         with log.open('wb') as stream:
             subprocess.run(command, cwd=folder, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True)

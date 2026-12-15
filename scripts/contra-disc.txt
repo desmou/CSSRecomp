@@ -1,0 +1,4 @@
+# Contra: Shattered Soldier (SLUS-20306): its CD reads as a CD also from an ISO rebuilt without the XA signature, and its
+# opening and endings run at 30.000 pictures a second (its bonus film at 29.97)
+disc_type cd
+exact_30_films

@@ -23,8 +23,8 @@
     "label": "Download build tools and build the game from your disc",
     "keeps_copy": true,
     "done": [
-      "{data}/Installations/7f69cb32f8df0074/SLUS-20306/ready",
-      "{data}/Installations/7f69cb32f8df0074/SLUS-20306/games/contra/disc.iso"
+      "{data}/Installations/56f23c3b6c2f2591/SLUS-20306/ready",
+      "{data}/Installations/56f23c3b6c2f2591/SLUS-20306/games/contra/disc.iso"
     ]
   },
   "saves": ["{data}/Memory Cards/contra.ps2", "{data}/keys.ini"],
