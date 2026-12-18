@@ -56,7 +56,7 @@ From the project folder on Windows with Python 3.11 or newer, run
 python release/package.py --fetch-windows-tools
 ~~~
 
-The packager creates the standalone EXE, the RecompLauncher ZIP, the Linux archive and **SHA256SUMS** under **dist**; `--linux-only` writes only the Linux archive, which needs no compiler. Both packages contain the build tools' source and launcher support files. Install a package and select your disc to produce the local native game. Developers with an installed x64 LLVM-MinGW toolchain can pass **--windows-cxx** with the full compiler path instead. **--update-tools** selects a cache containing the pinned WinSparkle SDK archive.
+The packager creates the standalone EXE, the RecompLauncher ZIP, the Linux archive and **SHA256SUMS** under **dist**; `--linux-only` writes only the Linux archive, which needs no compiler. Both packages contain the build tools' source and launcher support files. Install a package and select your disc to produce the local native game. Developers with an installed x64 LLVM-MinGW toolchain can pass **--windows-cxx** with the full compiler path instead. **--update-tools** selects a cache containing the pinned WinSparkle SDK archive. The launcher itself, its installer, the Linux launcher and the release tools are the shared launcher in `src/recomp-launcher` (the version `src/recomp-launcher.txt` names), with this game's names and artwork from `release/game.json`.
 
 After source changes, run **python release/package.py --write-manifest** and **python release/package.py --check** before packaging. Run **python -m unittest discover -s tests** for launcher and setup tests.
 

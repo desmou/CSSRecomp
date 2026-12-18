@@ -77,3 +77,4 @@ recomp_*.cpp
 /work/
 /play.cmd
 /rebuild.sh
+/.shared-*/
