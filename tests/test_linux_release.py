@@ -1,13 +1,11 @@
-"""The Linux archive and setup worker, with synthetic files only. No test reads a real disc image."""
+"""The disc check and the Linux setup worker, with synthetic files only. No test reads a real disc image."""
 import hashlib
 import importlib.util
-import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import unittest
 
@@ -15,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "release"))
 sys.path.insert(0, str(ROOT / "tests"))
 import package
-import shared_launcher_files as shared
+import recomp_profile
 from test_disc_identity import iso
 
 spec = importlib.util.spec_from_file_location("check_disc", ROOT / "scripts/check_disc.py")
@@ -121,85 +119,19 @@ class LinuxWorker(unittest.TestCase):
                 self.assertTrue(lines[-1].startswith("Linux setup: "), f"{name}: {lines}")
                 self.assertFalse(root.exists(), name)
 
-    def test_recomplaunchers_setup_step_hears_why_a_file_is_wrong(self):
-        # RecompLauncher runs the launcher with --prepare-content --game=PATH and RECOMPLAUNCHER_DATA, reads the
-        # wrong-input line and shows the last lines printed.
-        with tempfile.TemporaryDirectory() as tmp:
-            image = Path(tmp) / "other-game.iso"
-            image.write_bytes(WRONG["other-game.iso"][0])
-            data = Path(tmp) / "recompdata"
-            data.mkdir()
-            env = dict(os.environ, RECOMPLAUNCHER_DATA=str(data))
-            with shared.in_checkout("launcher_linux.sh", shared.linux()) as launcher:
-                result = subprocess.run(["bash", str(launcher), "--prepare-content", f"--game={image}"],
-                                        capture_output=True, text=True, timeout=120, env=env)
-                # Without the image (the launcher no longer has it) and no installation, it asks for the image again.
-                again = subprocess.run(["bash", str(launcher), "--prepare-content"],
-                                       capture_output=True, text=True, timeout=120, env=env)
-            lines = result.stdout.strip().splitlines()
-            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
-            self.assertTrue(any(line.startswith("wrong-input game This disc is SLUS_123.45") for line in lines), lines)
-            self.assertTrue(lines[-1].startswith("Linux setup: "), lines)
-            self.assertTrue((data / "logs/setup.log").is_file())
-            self.assertFalse((data / "Installations").exists())
-            self.assertEqual(again.returncode, 1)
-            self.assertIn("Choose your Contra Shattered Soldier (USA) disc image again", again.stdout)
 
-
-class LinuxArchive(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.source = package.approved_source(ROOT, worktree=True)
-        cls.version = package.release_version(cls.source)[1]
-        cls.files = package.linux_files(cls.source, cls.version, package.launcher_art(None)[0][0])
-
-    def test_has_what_setup_runs(self):
-        self.assertEqual(self.files[package.LINUX_LAUNCHER], (shared.linux().encode("utf-8"), 0o755))
-        for name in package.SCRIPTS + package.LINUX_SCRIPTS:
-            self.assertIn("Source/" + name, self.files)
-        for name in ("port.sh", "setup.sh", "fetch_wgpu.sh", "fetch_lib.sh", "cxx.sh"):
-            self.assertEqual(self.files[f"Source/ps2-native-recomp/scripts/{name}"][1], 0o755)
-        self.assertIn("Source/ps2-native-recomp/scripts/disc.py", self.files)
-        self.assertEqual(self.files["Source/scripts/prepare_linux.sh"][1], 0o755)
-        self.assertEqual(self.files["icon.png"][0][:8], b"\x89PNG\r\n\x1a\n")
-        self.assertEqual(self.files["recomplauncher.json"][0], self.source["recomplauncher.json"])
-        self.assertIn("Source/README.md", self.files)
-        self.assertIn("Source/LICENSE", self.files)
-
-    def test_no_game_data_or_built_files(self):
-        for name in self.files:
-            if name.startswith("Source/ps2-native-recomp/"):
-                inner = name[len("Source/ps2-native-recomp/"):]
-                self.assertTrue(package.allowed(inner) or inner == "assets/icon.ico", name)
-            elif name != "icon.png":
-                self.assertNotIn(Path(name).suffix.lower(), package.PRIVATE_SUFFIXES, name)
-
-    def test_linux_scripts_leave_the_windows_build_folder_alone(self):
+class LinuxPayload(unittest.TestCase):
+    def test_carries_what_the_workers_run_of_the_translator(self):
+        # Both setup workers turn a BIN into the ISO the game reads with the translator's disc.py. The Linux worker keeps
+        # the graphics library under the digest of fetch_wgpu.sh (which loads fetch_lib.sh); the build finds clang with
+        # cxx.sh. The Linux program makes each .sh it unpacks executable.
+        source = package.approved_source(ROOT, worktree=True)
+        version = package.release_version(source)[1]
         icon = package.launcher_art(None)[0][0]
-        before = package.runtime_revision(package.runtime_files(self.source, icon))
-        changed = dict(self.source, **{name: self.source[name] + b"\n"
-                                       for name in package.LINUX_SCRIPTS + (package.LAUNCHER_VENDOR + "/linux/launcher_linux.sh",)})
-        self.assertEqual(package.runtime_revision(package.runtime_files(changed, icon)), before)
-
-    def test_archive_is_the_same_bytes_each_time(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            first, second = Path(tmp) / "a.tar.gz", Path(tmp) / "b.tar.gz"
-            package.write_tarball(first, package.LINUX_DIR, self.files)
-            package.write_tarball(second, package.LINUX_DIR, self.files)
-            self.assertEqual(first.read_bytes(), second.read_bytes())
-            with tarfile.open(first) as archive:
-                launcher = archive.getmember(f"{package.LINUX_DIR}/{package.LINUX_LAUNCHER}")
-                self.assertEqual(launcher.mode, 0o755)
-                self.assertTrue(all(m.name.startswith(package.LINUX_DIR + "/") or m.name == package.LINUX_DIR
-                                    for m in archive.getmembers()))
-
-    def test_existing_archive_is_not_overwritten(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "a.tar.gz"
-            files = {"x.sh": (b"echo\n", 0o755)}
-            package.write_tarball(target, "top", files)
-            with self.assertRaises(FileExistsError):
-                package.write_tarball(target, "top", files)
+        linux = package.linux_payload(source, version, icon)
+        for name in ("disc.py", "fetch_wgpu.sh", "fetch_lib.sh", "cxx.sh"):
+            self.assertIn(f"{package.TRANSLATOR}/scripts/{name}", linux, name)
+        self.assertIn(f"{package.TRANSLATOR}/scripts/disc.py", package.support_payload(source, version, icon)[0])
 
 
 @unittest.skipUnless(bash(), "needs bash")
@@ -208,12 +140,18 @@ class ShellScripts(unittest.TestCase):
         for name in ("scripts/prepare_linux.sh", "scripts/build_game.sh"):
             result = subprocess.run([bash(), "-n", str(ROOT / name)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, name + result.stderr)
-        with shared.in_checkout("launcher_linux.sh", shared.linux()) as launcher:
-            result = subprocess.run([bash(), "-n", str(launcher)], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, "the Linux launcher" + result.stderr)
 
-    def test_launcher_finds_its_files_in_a_checkout(self):
-        with shared.in_checkout("launcher_linux.sh", shared.linux()) as launcher:
-            result = subprocess.run([bash(), str(launcher), "help"], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("setup <disc.cue|.bin|.iso>", result.stdout)
+    def test_worker_and_profile_agree(self):
+        worker = (ROOT / "scripts/prepare_linux.sh").read_text(encoding="utf-8")
+        self.assertIn(f"Serial={package.SERIAL}", worker)
+        self.assertIn("Game=contra", worker)
+        # The launchers find the game where the worker builds it (game.json's build_dir and game_dir).
+        self.assertEqual((package.GAME["game_dir"], package.GAME["build_dir"]), ("games/contra", "build/native-contra"))
+        self.assertIn('"build/native-$Game/ps2run" "games/$Game/disc.iso"', worker)
+        commands = recomp_profile.commands_header().decode()
+        self.assertIn('"build/native-contra/ps2run"', commands)
+        self.assertIn('"games/contra/disc.iso"', commands)
+        # The Linux program's help and messages name the CUE, BIN or ISO of this disc.
+        linux = recomp_profile.linux_header().decode()
+        self.assertIn('disc_arg = "disc.cue|.bin|.iso";', linux)
+        self.assertIn('#define GAME_DISC "Contra Shattered Soldier (USA)"', linux)
