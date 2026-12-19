@@ -50,7 +50,7 @@ Settings are changed on the launcher's pages, in the quick menu (**F1**) or in *
 
 The archive also carries **recomplauncher.json**, so RecompLauncher on Linux can set the game up and start it with the same disc check, in its own data folder.
 
-The Linux version was tested on Ubuntu 24.04 under WSL2 with the earlier launcher, a shell script: setup from the CUE and BIN, the opening and the first mission, where it draws the same pictures as the Windows build, and setup and Play as RecompLauncher runs them. The Linux program that replaced that script has not yet been tried with Contra: Shattered Soldier. WSL2 offers the game only CPU rendering, which is too slow to play, so a native Linux PC with a Vulkan graphics driver is needed to play; speed, controllers, other distributions and RecompLauncher itself have not been checked there yet.
+The Linux version was tested on Ubuntu 24.04 under WSL2 with the earlier launcher, a shell script: setup from the CUE and BIN, the opening and the first mission, where it draws the same pictures as the Windows build, and setup and Play as RecompLauncher runs them. The Linux program that replaced that script was tried there as well: it updated an installation that 0.2.1's script had set up, built the game again from the disc image that installation kept, kept the memory card and `keys.ini`, and the game ran its first 600 pictures. WSL2 offers the game only CPU rendering, which is too slow to play, so a native Linux PC with a Vulkan graphics driver is needed to play; speed, controllers, other distributions and RecompLauncher itself have not been checked there yet.
 
 ## Build the launcher
 
